@@ -1,0 +1,40 @@
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+build/
+.flutter-logs/
+
+# Android
+.gradle/
+local.properties
+*.jks
+*.keystore
+
+# Java / Maven
+target/
+*.class
+.idea/
+*.iml
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Editors
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+.env
+.venv/
+__pycache__/
+*.pyc
+
