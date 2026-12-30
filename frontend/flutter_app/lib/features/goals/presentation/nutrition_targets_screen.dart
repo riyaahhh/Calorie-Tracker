@@ -1,28 +1,40 @@
+
 import 'package:calorie_meter/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/models/user_profile.dart';
+import '../../../../core/services/api_service.dart';
 import '../../../dashboard/presentation/dashboard_screen.dart';
 
 class NutritionTargetsScreen extends StatefulWidget {
   final UserProfile profile;
 
-  const NutritionTargetsScreen({super.key, required this.profile});
+  const NutritionTargetsScreen({
+    super.key,
+    required this.profile,
+  });
 
   @override
-  State<NutritionTargetsScreen> createState() => _NutritionTargetsScreenState();
+  State<NutritionTargetsScreen> createState() =>
+      _NutritionTargetsScreenState();
 }
 
-class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
+class _NutritionTargetsScreenState
+    extends State<NutritionTargetsScreen> {
   late final TextEditingController calories;
   late final TextEditingController protein;
   late final TextEditingController carbs;
   late final TextEditingController fat;
 
+  bool isSaving = false;
+
   @override
   void initState() {
     super.initState();
+
     final targets = NutritionTargets.fromProfile(widget.profile);
+
     calories = TextEditingController(text: '${targets.calories}');
     protein = TextEditingController(text: '${targets.protein}');
     carbs = TextEditingController(text: '${targets.carbs}');
@@ -89,7 +101,9 @@ class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
     );
   }
 
-  void finish() {
+  Future<void> finish() async {
+    if (isSaving) return;
+
     final values = [
       calories.text,
       protein.text,
@@ -99,7 +113,9 @@ class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
 
     if (values.any((v) => v == null || v <= 0)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter valid positive targets.')),
+        const SnackBar(
+          content: Text('Please enter valid positive targets.'),
+        ),
       );
       return;
     }
@@ -111,20 +127,61 @@ class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
       fat: values[3]!,
     );
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            DashboardScreen(profile: widget.profile, targets: targets),
-      ),
-      (route) => false,
-    );
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+      await ApiService.createProfile(
+        name: widget.profile.name,
+        age: widget.profile.age,
+        height: widget.profile.height,
+        weight: widget.profile.weight,
+        activityLevel: widget.profile.activityLevel,
+        goal: widget.profile.goal,
+        calories: targets.calories,
+        protein: targets.protein,
+        carbs: targets.carbs,
+        fat: targets.fat,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DashboardScreen(
+            profile: widget.profile,
+            targets: targets,
+          ),
+        ),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to save profile: $e'),
+          backgroundColor: Colors.redAccent,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily Nutrition Targets')),
+      appBar: AppBar(
+        title: const Text('Daily Nutrition Targets'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -140,7 +197,10 @@ class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
           const Text(
             'We have created starting estimates based on your profile. '
             'You can adjust them whenever you need.',
-            style: TextStyle(color: AppColors.secondaryText, height: 1.6),
+            style: TextStyle(
+              color: AppColors.secondaryText,
+              height: 1.6,
+            ),
           ),
           const SizedBox(height: 28),
 
@@ -150,11 +210,27 @@ class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
             'kcal',
             Icons.local_fire_department,
           ),
-          targetField('Protein', protein, 'g', Icons.fitness_center),
-          targetField('Carbs', carbs, 'g', Icons.grain),
-          targetField('Fat', fat, 'g', Icons.water_drop_outlined),
+          targetField(
+            'Protein',
+            protein,
+            'g',
+            Icons.fitness_center,
+          ),
+          targetField(
+            'Carbs',
+            carbs,
+            'g',
+            Icons.grain,
+          ),
+          targetField(
+            'Fat',
+            fat,
+            'g',
+            Icons.water_drop_outlined,
+          ),
 
           const SizedBox(height: 12),
+
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -171,12 +247,23 @@ class _NutritionTargetsScreenState extends State<NutritionTargetsScreen> {
               ),
             ),
           ),
+
           const SizedBox(height: 28),
+
           SizedBox(
             height: 56,
             child: ElevatedButton(
-              onPressed: finish,
-              child: const Text('Create my dashboard'),
+              onPressed: isSaving ? null : finish,
+              child: isSaving
+                  ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Create my dashboard'),
             ),
           ),
         ],

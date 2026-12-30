@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/models/user_profile.dart';
 import '../../food/presentation/food_search_screen.dart';
+import '../../food/presentation/food_scan_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final UserProfile profile;
@@ -380,6 +381,20 @@ Future<void> addFood(int index) async {
           }),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+  backgroundColor: AppColors.hotPink,
+  foregroundColor: Colors.white,
+  icon: const Icon(Icons.camera_alt_outlined),
+  label: const Text('Scan Food'),
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const FoodScanScreen(),
+      ),
+    );
+  },
+),
     );
   }
 }

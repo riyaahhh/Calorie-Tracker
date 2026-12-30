@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.routers.dashboard import router as dashboard_router
 from app.routers.history import router as history_router
+from app.routers.food_recognition import router as food_recognition_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
@@ -46,7 +47,7 @@ app.include_router(foods_router)
 app.include_router(meals_router)
 app.include_router(dashboard_router)
 app.include_router(history_router)
-
+app.include_router(food_recognition_router)
 @app.get("/")
 def root():
     return {
